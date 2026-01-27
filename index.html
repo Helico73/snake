@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake Deluxe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .game-container {
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+        }
+
+        .score-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 25px;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .score-item span {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        #gameCanvas {
+            border: 3px solid #00ff88;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.3),
+                        inset 0 0 50px rgba(0, 0, 0, 0.5);
+            background: #0a0a15;
+        }
+
+        .menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 21, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            border: 2px solid #00ff88;
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.3);
+            z-index: 100;
+            min-width: 400px;
+        }
+
+        .menu h2 {
+            color: #00ff88;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        .menu-section {
+            margin-bottom: 25px;
+        }
+
+        .menu-section h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #00ff88, #00d4ff);
+            color: #0a0a15;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 2px solid #00ff88;
+        }
+
+        .btn-mode {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            border: 2px solid #444;
+        }
+
+        .btn-mode.active {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.2);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+
+        .btn-start {
+            padding: 15px 50px;
+            font-size: 1.3rem;
+            margin-top: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .game-over-stats {
+            margin: 20px 0;
+            font-size: 1.2rem;
+        }
+
+        .game-over-stats p {
+            margin: 10px 0;
+        }
+
+        .controls-info {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .controls-info kbd {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 3px 8px;
+            border-radius: 5px;
+            margin: 0 3px;
+        }
+
+        .level-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 255, 136, 0.2);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+        }
+
+        .power-up-indicator {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .power-up-badge {
+            background: rgba(255, 200, 0, 0.3);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .music-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #00ff88;
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .music-toggle:hover {
+            background: rgba(0, 255, 136, 0.2);
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00ff88;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: float 15s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+
+    <button class="music-toggle" id="musicToggle">🎵</button>
+
+    <div class="game-container">
+        <h1>🐍 Snake Deluxe</h1>
+
+        <div class="score-board">
+            <div class="score-item">Punkte: <span id="score">0</span></div>
+            <div class="score-item">Highscore: <span id="highscore">0</span></div>
+            <div class="score-item">Level: <span id="levelDisplay">1</span></div>
+        </div>
+
+        <div style="position: relative; display: inline-block;">
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+            <div class="power-up-indicator" id="powerUpIndicator"></div>
+        </div>
+
+        <div class="controls-info">
+            Steuerung: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> oder <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> | <kbd>P</kbd> Pause | <kbd>M</kbd> Musik
+        </div>
+    </div>
+
+    <!-- Hauptmenü -->
+    <div class="menu" id="mainMenu">
+        <h2>🐍 Snake Deluxe</h2>
+
+        <div class="menu-section">
+            <h3>Spielmodus</h3>
+            <div class="btn-group">
+                <button class="btn btn-mode active" data-mode="classic">Klassisch</button>
+                <button class="btn btn-mode" data-mode="speed">Speed</button>
+                <button class="btn btn-mode" data-mode="maze">Labyrinth</button>
+                <button class="btn btn-mode" data-mode="portal">Portal</button>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <h3>Schwierigkeit</h3>
+            <div class="btn-group">
+                <button class="btn btn-mode" data-difficulty="easy">Leicht</button>
+                <button class="btn btn-mode active" data-difficulty="normal">Normal</button>
+                <button class="btn btn-mode" data-difficulty="hard">Schwer</button>
+            </div>
+        </div>
+
+        <div class="menu-section">
+            <h3>Level</h3>
+            <div class="btn-group">
+                <button class="btn btn-mode active" data-level="1">Level 1</button>
+                <button class="btn btn-mode" data-level="2">Level 2</button>
+                <button class="btn btn-mode" data-level="3">Level 3</button>
+                <button class="btn btn-mode" data-level="4">Level 4</button>
+                <button class="btn btn-mode" data-level="5">Level 5</button>
+            </div>
+        </div>
+
+        <button class="btn btn-primary btn-start" id="startBtn">Spiel Starten</button>
+    </div>
+
+    <!-- Pause Menü -->
+    <div class="menu hidden" id="pauseMenu">
+        <h2>⏸️ Pause</h2>
+        <div class="btn-group" style="flex-direction: column;">
+            <button class="btn btn-primary" id="resumeBtn">Fortsetzen</button>
+            <button class="btn btn-secondary" id="restartBtn">Neustart</button>
+            <button class="btn btn-secondary" id="menuBtn">Hauptmenü</button>
+        </div>
+    </div>
+
+    <!-- Game Over Menü -->
+    <div class="menu hidden" id="gameOverMenu">
+        <h2>💀 Game Over</h2>
+        <div class="game-over-stats">
+            <p>Punkte: <span id="finalScore">0</span></p>
+            <p>Highscore: <span id="finalHighscore">0</span></p>
+            <p>Level erreicht: <span id="finalLevel">1</span></p>
+        </div>
+        <div class="btn-group" style="flex-direction: column;">
+            <button class="btn btn-primary" id="playAgainBtn">Nochmal Spielen</button>
+            <button class="btn btn-secondary" id="backToMenuBtn">Hauptmenü</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== AUDIO SYSTEM ====================
+        class AudioSystem {
+            constructor() {
+                this.audioContext = null;
+                this.musicEnabled = true;
+                this.musicOscillators = [];
+                this.musicGain = null;
+                this.isPlaying = false;
+            }
+
+            init() {
+                if (this.audioContext) return;
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                this.musicGain = this.audioContext.createGain();
+                this.musicGain.connect(this.audioContext.destination);
+                this.musicGain.gain.value = 0.15;
+            }
+
+            playNote(frequency, duration, type = 'sine', volume = 0.3) {
+                if (!this.audioContext) this.init();
+
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+
+                oscillator.type = type;
+                oscillator.frequency.value = frequency;
+                gainNode.gain.value = volume;
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+
+                oscillator.start();
+                oscillator.stop(this.audioContext.currentTime + duration);
+            }
+
+            playEatSound() {
+                this.playNote(523.25, 0.1, 'sine', 0.2); // C5
+                setTimeout(() => this.playNote(659.25, 0.1, 'sine', 0.2), 50); // E5
+                setTimeout(() => this.playNote(783.99, 0.15, 'sine', 0.2), 100); // G5
+            }
+
+            playPowerUpSound() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((note, i) => {
+                    setTimeout(() => this.playNote(note, 0.15, 'sine', 0.25), i * 75);
+                });
+            }
+
+            playGameOverSound() {
+                const notes = [392, 349.23, 311.13, 261.63];
+                notes.forEach((note, i) => {
+                    setTimeout(() => this.playNote(note, 0.3, 'sawtooth', 0.2), i * 150);
+                });
+            }
+
+            playLevelUpSound() {
+                const notes = [261.63, 329.63, 392, 523.25, 659.25, 783.99];
+                notes.forEach((note, i) => {
+                    setTimeout(() => this.playNote(note, 0.2, 'sine', 0.2), i * 80);
+                });
+            }
+
+            startBackgroundMusic() {
+                if (!this.musicEnabled || this.isPlaying) return;
+                if (!this.audioContext) this.init();
+
+                this.isPlaying = true;
+                this.playMusicLoop();
+            }
+
+            playMusicLoop() {
+                if (!this.isPlaying || !this.musicEnabled) return;
+
+                // Einfache Melodie-Sequenz
+                const melody = [
+                    { note: 261.63, duration: 0.25 }, // C4
+                    { note: 293.66, duration: 0.25 }, // D4
+                    { note: 329.63, duration: 0.25 }, // E4
+                    { note: 349.23, duration: 0.25 }, // F4
+                    { note: 392.00, duration: 0.5 },  // G4
+                    { note: 349.23, duration: 0.25 }, // F4
+                    { note: 329.63, duration: 0.25 }, // E4
+                    { note: 293.66, duration: 0.5 },  // D4
+                ];
+
+                const bass = [
+                    { note: 130.81, duration: 1 }, // C3
+                    { note: 146.83, duration: 1 }, // D3
+                    { note: 164.81, duration: 1 }, // E3
+                    { note: 196.00, duration: 1 }, // G3
+                ];
+
+                let melodyTime = 0;
+                melody.forEach(({ note, duration }) => {
+                    setTimeout(() => {
+                        if (this.isPlaying && this.musicEnabled) {
+                            this.playNote(note, duration * 0.9, 'triangle', 0.08);
+                        }
+                    }, melodyTime * 1000);
+                    melodyTime += duration;
+                });
+
+                let bassTime = 0;
+                bass.forEach(({ note, duration }) => {
+                    setTimeout(() => {
+                        if (this.isPlaying && this.musicEnabled) {
+                            this.playNote(note, duration * 0.9, 'sine', 0.06);
+                        }
+                    }, bassTime * 1000);
+                    bassTime += duration;
+                });
+
+                // Loop nach 4 Sekunden
+                setTimeout(() => this.playMusicLoop(), 4000);
+            }
+
+            stopBackgroundMusic() {
+                this.isPlaying = false;
+            }
+
+            toggle() {
+                this.musicEnabled = !this.musicEnabled;
+                if (!this.musicEnabled) {
+                    this.stopBackgroundMusic();
+                }
+                return this.musicEnabled;
+            }
+        }
+
+        // ==================== GAME CLASS ====================
+        class SnakeGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.gridSize = 20;
+                this.tileCount = this.canvas.width / this.gridSize;
+
+                this.audio = new AudioSystem();
+
+                // Game state
+                this.snake = [];
+                this.direction = { x: 1, y: 0 };
+                this.nextDirection = { x: 1, y: 0 };
+                this.food = { x: 0, y: 0 };
+                this.powerUp = null;
+                this.walls = [];
+                this.portals = [];
+
+                this.score = 0;
+                this.highscore = parseInt(localStorage.getItem('snakeHighscore')) || 0;
+                this.level = 1;
+                this.gameSpeed = 100;
+
+                this.gameMode = 'classic';
+                this.difficulty = 'normal';
+                this.startLevel = 1;
+
+                this.isRunning = false;
+                this.isPaused = false;
+                this.gameLoop = null;
+
+                // Power-up effects
+                this.activePowerUps = [];
+                this.isInvincible = false;
+                this.speedBoost = false;
+
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.createParticles();
+                this.updateHighscoreDisplay();
+                this.draw(); // Draw initial state
+            }
+
+            setupEventListeners() {
+                // Keyboard controls
+                document.addEventListener('keydown', (e) => this.handleKeyPress(e));
+
+                // Menu buttons
+                document.getElementById('startBtn').addEventListener('click', () => this.startGame());
+                document.getElementById('resumeBtn').addEventListener('click', () => this.resume());
+                document.getElementById('restartBtn').addEventListener('click', () => this.restart());
+                document.getElementById('menuBtn').addEventListener('click', () => this.showMainMenu());
+                document.getElementById('playAgainBtn').addEventListener('click', () => this.restart());
+                document.getElementById('backToMenuBtn').addEventListener('click', () => this.showMainMenu());
+                document.getElementById('musicToggle').addEventListener('click', () => this.toggleMusic());
+
+                // Mode/Difficulty/Level selection
+                document.querySelectorAll('[data-mode]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.gameMode = e.target.dataset.mode;
+                    });
+                });
+
+                document.querySelectorAll('[data-difficulty]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('[data-difficulty]').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.difficulty = e.target.dataset.difficulty;
+                    });
+                });
+
+                document.querySelectorAll('[data-level]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('[data-level]').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.startLevel = parseInt(e.target.dataset.level);
+                    });
+                });
+            }
+
+            handleKeyPress(e) {
+                // Prevent default for game keys
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', 'p', 'P', 'm', 'M'].includes(e.key)) {
+                    e.preventDefault();
+                }
+
+                // Direction controls
+                const key = e.key.toLowerCase();
+
+                if ((key === 'arrowup' || key === 'w') && this.direction.y !== 1) {
+                    this.nextDirection = { x: 0, y: -1 };
+                } else if ((key === 'arrowdown' || key === 's') && this.direction.y !== -1) {
+                    this.nextDirection = { x: 0, y: 1 };
+                } else if ((key === 'arrowleft' || key === 'a') && this.direction.x !== 1) {
+                    this.nextDirection = { x: -1, y: 0 };
+                } else if ((key === 'arrowright' || key === 'd') && this.direction.x !== -1) {
+                    this.nextDirection = { x: 1, y: 0 };
+                } else if (key === 'p') {
+                    if (this.isRunning && !this.isPaused) {
+                        this.pause();
+                    } else if (this.isPaused) {
+                        this.resume();
+                    }
+                } else if (key === 'm') {
+                    this.toggleMusic();
+                }
+            }
+
+            startGame() {
+                this.audio.init();
+                this.hideAllMenus();
+                this.resetGame();
+                this.level = this.startLevel;
+                this.setupLevel();
+                this.isRunning = true;
+                this.audio.startBackgroundMusic();
+                this.run();
+            }
+
+            resetGame() {
+                this.snake = [
+                    { x: 10, y: 15 },
+                    { x: 9, y: 15 },
+                    { x: 8, y: 15 }
+                ];
+                this.direction = { x: 1, y: 0 };
+                this.nextDirection = { x: 1, y: 0 };
+                this.score = 0;
+                this.walls = [];
+                this.portals = [];
+                this.powerUp = null;
+                this.activePowerUps = [];
+                this.isInvincible = false;
+                this.speedBoost = false;
+                this.updateScore();
+                this.updatePowerUpDisplay();
+            }
+
+            setupLevel() {
+                this.walls = [];
+                this.portals = [];
+
+                // Geschwindigkeit basierend auf Schwierigkeit
+                const baseSpeed = {
+                    'easy': 150,
+                    'normal': 100,
+                    'hard': 70
+                }[this.difficulty];
+
+                // Level-spezifische Anpassungen
+                this.gameSpeed = baseSpeed - (this.level - 1) * 10;
+                this.gameSpeed = Math.max(this.gameSpeed, 40);
+
+                // Labyrinth-Modus: Wände hinzufügen
+                if (this.gameMode === 'maze' || this.level >= 3) {
+                    this.generateWalls();
+                }
+
+                // Portal-Modus: Portale hinzufügen
+                if (this.gameMode === 'portal' || this.level >= 4) {
+                    this.generatePortals();
+                }
+
+                // Speed-Modus: Schneller
+                if (this.gameMode === 'speed') {
+                    this.gameSpeed = Math.max(this.gameSpeed - 30, 30);
+                }
+
+                this.spawnFood();
+                this.updateLevelDisplay();
+            }
+
+            generateWalls() {
+                const patterns = [
+                    // Level 1-2: Einfache Wände
+                    () => {
+                        for (let i = 5; i < 25; i++) {
+                            if (i !== 15) {
+                                this.walls.push({ x: i, y: 10 });
+                                this.walls.push({ x: i, y: 20 });
+                            }
+                        }
+                    },
+                    // Level 3: Kreuz
+                    () => {
+                        for (let i = 8; i < 22; i++) {
+                            if (i !== 15) {
+                                this.walls.push({ x: 15, y: i });
+                                this.walls.push({ x: i, y: 15 });
+                            }
+                        }
+                    },
+                    // Level 4: Spirale
+                    () => {
+                        for (let i = 5; i < 25; i++) this.walls.push({ x: i, y: 5 });
+                        for (let i = 5; i < 20; i++) this.walls.push({ x: 25, y: i });
+                        for (let i = 10; i < 26; i++) this.walls.push({ x: i, y: 20 });
+                        for (let i = 10; i < 20; i++) this.walls.push({ x: 10, y: i });
+                    },
+                    // Level 5: Komplex
+                    () => {
+                        // Äußerer Rahmen mit Öffnungen
+                        for (let i = 3; i < 27; i++) {
+                            if (i !== 15) {
+                                this.walls.push({ x: i, y: 3 });
+                                this.walls.push({ x: i, y: 27 });
+                            }
+                            if (i !== 15) {
+                                this.walls.push({ x: 3, y: i });
+                                this.walls.push({ x: 27, y: i });
+                            }
+                        }
+                        // Innere Hindernisse
+                        for (let i = 8; i < 12; i++) {
+                            this.walls.push({ x: i, y: 8 });
+                            this.walls.push({ x: i, y: 22 });
+                            this.walls.push({ x: 18 + (i - 8), y: 8 });
+                            this.walls.push({ x: 18 + (i - 8), y: 22 });
+                        }
+                    }
+                ];
+
+                const patternIndex = Math.min(this.level - 1, patterns.length - 1);
+                if (this.gameMode === 'maze') {
+                    patterns[patternIndex]();
+                } else if (this.level >= 3) {
+                    patterns[Math.max(0, patternIndex - 2)]();
+                }
+            }
+
+            generatePortals() {
+                const portalPairs = [
+                    [{ x: 5, y: 5 }, { x: 25, y: 25 }],
+                    [{ x: 25, y: 5 }, { x: 5, y: 25 }]
+                ];
+
+                if (this.gameMode === 'portal' || this.level >= 5) {
+                    this.portals = portalPairs;
+                } else if (this.level >= 4) {
+                    this.portals = [portalPairs[0]];
+                }
+            }
+
+            run() {
+                if (this.gameLoop) clearTimeout(this.gameLoop);
+
+                if (!this.isRunning || this.isPaused) return;
+
+                this.update();
+                this.draw();
+
+                const speed = this.speedBoost ? this.gameSpeed * 0.6 : this.gameSpeed;
+                this.gameLoop = setTimeout(() => this.run(), speed);
+            }
+
+            update() {
+                // Update direction
+                this.direction = { ...this.nextDirection };
+
+                // Calculate new head position
+                const head = { ...this.snake[0] };
+                head.x += this.direction.x;
+                head.y += this.direction.y;
+
+                // Portal-Check
+                for (const [portal1, portal2] of this.portals) {
+                    if (head.x === portal1.x && head.y === portal1.y) {
+                        head.x = portal2.x + this.direction.x;
+                        head.y = portal2.y + this.direction.y;
+                        this.audio.playPowerUpSound();
+                    } else if (head.x === portal2.x && head.y === portal2.y) {
+                        head.x = portal1.x + this.direction.x;
+                        head.y = portal1.y + this.direction.y;
+                        this.audio.playPowerUpSound();
+                    }
+                }
+
+                // Wall wrap oder Collision
+                if (this.gameMode === 'classic' && this.level < 3) {
+                    // Wrap around
+                    if (head.x < 0) head.x = this.tileCount - 1;
+                    if (head.x >= this.tileCount) head.x = 0;
+                    if (head.y < 0) head.y = this.tileCount - 1;
+                    if (head.y >= this.tileCount) head.y = 0;
+                } else {
+                    // Wall collision
+                    if (head.x < 0 || head.x >= this.tileCount ||
+                        head.y < 0 || head.y >= this.tileCount) {
+                        if (!this.isInvincible) {
+                            this.gameOver();
+                            return;
+                        }
+                        // Wrap if invincible
+                        if (head.x < 0) head.x = this.tileCount - 1;
+                        if (head.x >= this.tileCount) head.x = 0;
+                        if (head.y < 0) head.y = this.tileCount - 1;
+                        if (head.y >= this.tileCount) head.y = 0;
+                    }
+                }
+
+                // Wall collision (maze walls)
+                if (this.walls.some(w => w.x === head.x && w.y === head.y)) {
+                    if (!this.isInvincible) {
+                        this.gameOver();
+                        return;
+                    }
+                }
+
+                // Self collision
+                if (this.snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+                    if (!this.isInvincible) {
+                        this.gameOver();
+                        return;
+                    }
+                }
+
+                // Add new head
+                this.snake.unshift(head);
+
+                // Check food collision
+                if (head.x === this.food.x && head.y === this.food.y) {
+                    this.score += 10 * this.level;
+                    this.updateScore();
+                    this.audio.playEatSound();
+                    this.spawnFood();
+
+                    // Level up every 100 points
+                    if (this.score > 0 && this.score % 100 === 0) {
+                        this.levelUp();
+                    }
+
+                    // Chance for power-up
+                    if (Math.random() < 0.3 && !this.powerUp) {
+                        this.spawnPowerUp();
+                    }
+                } else {
+                    this.snake.pop();
+                }
+
+                // Check power-up collision
+                if (this.powerUp && head.x === this.powerUp.x && head.y === this.powerUp.y) {
+                    this.collectPowerUp();
+                }
+
+                // Update power-up timers
+                this.updatePowerUps();
+            }
+
+            spawnFood() {
+                do {
+                    this.food = {
+                        x: Math.floor(Math.random() * this.tileCount),
+                        y: Math.floor(Math.random() * this.tileCount)
+                    };
+                } while (
+                    this.snake.some(s => s.x === this.food.x && s.y === this.food.y) ||
+                    this.walls.some(w => w.x === this.food.x && w.y === this.food.y) ||
+                    this.portals.flat().some(p => p.x === this.food.x && p.y === this.food.y)
+                );
+            }
+
+            spawnPowerUp() {
+                const types = ['speed', 'invincible', 'shrink', 'bonus'];
+                do {
+                    this.powerUp = {
+                        x: Math.floor(Math.random() * this.tileCount),
+                        y: Math.floor(Math.random() * this.tileCount),
+                        type: types[Math.floor(Math.random() * types.length)]
+                    };
+                } while (
+                    this.snake.some(s => s.x === this.powerUp.x && s.y === this.powerUp.y) ||
+                    this.walls.some(w => w.x === this.powerUp.x && w.y === this.powerUp.y) ||
+                    (this.food.x === this.powerUp.x && this.food.y === this.powerUp.y)
+                );
+
+                // Power-up verschwindet nach 10 Sekunden
+                setTimeout(() => {
+                    if (this.powerUp) this.powerUp = null;
+                }, 10000);
+            }
+
+            collectPowerUp() {
+                this.audio.playPowerUpSound();
+                const type = this.powerUp.type;
+
+                switch (type) {
+                    case 'speed':
+                        this.speedBoost = true;
+                        this.activePowerUps.push({ type: 'speed', name: 'Speed Boost', endTime: Date.now() + 5000 });
+                        break;
+                    case 'invincible':
+                        this.isInvincible = true;
+                        this.activePowerUps.push({ type: 'invincible', name: 'Unverwundbar', endTime: Date.now() + 5000 });
+                        break;
+                    case 'shrink':
+                        if (this.snake.length > 3) {
+                            this.snake = this.snake.slice(0, Math.ceil(this.snake.length / 2));
+                        }
+                        break;
+                    case 'bonus':
+                        this.score += 50;
+                        this.updateScore();
+                        break;
+                }
+
+                this.powerUp = null;
+                this.updatePowerUpDisplay();
+            }
+
+            updatePowerUps() {
+                const now = Date.now();
+                this.activePowerUps = this.activePowerUps.filter(p => {
+                    if (now >= p.endTime) {
+                        if (p.type === 'speed') this.speedBoost = false;
+                        if (p.type === 'invincible') this.isInvincible = false;
+                        return false;
+                    }
+                    return true;
+                });
+                this.updatePowerUpDisplay();
+            }
+
+            updatePowerUpDisplay() {
+                const container = document.getElementById('powerUpIndicator');
+                container.innerHTML = this.activePowerUps.map(p => {
+                    const remaining = Math.ceil((p.endTime - Date.now()) / 1000);
+                    return `<div class="power-up-badge">${p.name} (${remaining}s)</div>`;
+                }).join('');
+            }
+
+            levelUp() {
+                if (this.level < 5) {
+                    this.level++;
+                    this.audio.playLevelUpSound();
+                    this.setupLevel();
+                }
+            }
+
+            draw() {
+                // Clear canvas with gradient
+                const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+                gradient.addColorStop(0, '#0a0a15');
+                gradient.addColorStop(1, '#0f1525');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Draw grid
+                this.ctx.strokeStyle = 'rgba(0, 255, 136, 0.05)';
+                this.ctx.lineWidth = 1;
+                for (let i = 0; i <= this.tileCount; i++) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i * this.gridSize, 0);
+                    this.ctx.lineTo(i * this.gridSize, this.canvas.height);
+                    this.ctx.stroke();
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(0, i * this.gridSize);
+                    this.ctx.lineTo(this.canvas.width, i * this.gridSize);
+                    this.ctx.stroke();
+                }
+
+                // Draw walls
+                this.walls.forEach(wall => {
+                    const wallGradient = this.ctx.createLinearGradient(
+                        wall.x * this.gridSize, wall.y * this.gridSize,
+                        (wall.x + 1) * this.gridSize, (wall.y + 1) * this.gridSize
+                    );
+                    wallGradient.addColorStop(0, '#444');
+                    wallGradient.addColorStop(1, '#666');
+                    this.ctx.fillStyle = wallGradient;
+                    this.ctx.fillRect(wall.x * this.gridSize + 1, wall.y * this.gridSize + 1,
+                                      this.gridSize - 2, this.gridSize - 2);
+                });
+
+                // Draw portals
+                this.portals.forEach(([p1, p2], index) => {
+                    const colors = ['#ff00ff', '#00ffff'];
+                    [p1, p2].forEach(portal => {
+                        this.ctx.beginPath();
+                        this.ctx.arc(
+                            portal.x * this.gridSize + this.gridSize / 2,
+                            portal.y * this.gridSize + this.gridSize / 2,
+                            this.gridSize / 2 - 2,
+                            0, Math.PI * 2
+                        );
+                        this.ctx.fillStyle = colors[index];
+                        this.ctx.shadowColor = colors[index];
+                        this.ctx.shadowBlur = 15;
+                        this.ctx.fill();
+                        this.ctx.shadowBlur = 0;
+                    });
+                });
+
+                // Draw food
+                const foodGradient = this.ctx.createRadialGradient(
+                    this.food.x * this.gridSize + this.gridSize / 2,
+                    this.food.y * this.gridSize + this.gridSize / 2,
+                    0,
+                    this.food.x * this.gridSize + this.gridSize / 2,
+                    this.food.y * this.gridSize + this.gridSize / 2,
+                    this.gridSize / 2
+                );
+                foodGradient.addColorStop(0, '#ff6b6b');
+                foodGradient.addColorStop(1, '#ee5a5a');
+                this.ctx.fillStyle = foodGradient;
+                this.ctx.shadowColor = '#ff6b6b';
+                this.ctx.shadowBlur = 10;
+                this.ctx.beginPath();
+                this.ctx.arc(
+                    this.food.x * this.gridSize + this.gridSize / 2,
+                    this.food.y * this.gridSize + this.gridSize / 2,
+                    this.gridSize / 2 - 2,
+                    0, Math.PI * 2
+                );
+                this.ctx.fill();
+                this.ctx.shadowBlur = 0;
+
+                // Draw power-up
+                if (this.powerUp) {
+                    const powerUpColors = {
+                        speed: '#ffff00',
+                        invincible: '#00ffff',
+                        shrink: '#ff00ff',
+                        bonus: '#ffd700'
+                    };
+                    const color = powerUpColors[this.powerUp.type];
+                    this.ctx.fillStyle = color;
+                    this.ctx.shadowColor = color;
+                    this.ctx.shadowBlur = 15;
+
+                    // Star shape
+                    this.drawStar(
+                        this.powerUp.x * this.gridSize + this.gridSize / 2,
+                        this.powerUp.y * this.gridSize + this.gridSize / 2,
+                        5, this.gridSize / 2 - 2, this.gridSize / 4
+                    );
+                    this.ctx.shadowBlur = 0;
+                }
+
+                // Draw snake
+                this.snake.forEach((segment, index) => {
+                    const isHead = index === 0;
+                    const progress = index / this.snake.length;
+
+                    // Color gradient from head to tail
+                    let color;
+                    if (this.isInvincible) {
+                        color = `hsl(${(Date.now() / 10 + index * 10) % 360}, 100%, 50%)`;
+                    } else {
+                        const hue = 140 - progress * 30;
+                        color = `hsl(${hue}, 80%, ${60 - progress * 20}%)`;
+                    }
+
+                    this.ctx.fillStyle = color;
+
+                    if (isHead) {
+                        // Draw head with eyes
+                        this.ctx.shadowColor = '#00ff88';
+                        this.ctx.shadowBlur = 10;
+                        this.ctx.beginPath();
+                        this.ctx.roundRect(
+                            segment.x * this.gridSize + 1,
+                            segment.y * this.gridSize + 1,
+                            this.gridSize - 2,
+                            this.gridSize - 2,
+                            5
+                        );
+                        this.ctx.fill();
+                        this.ctx.shadowBlur = 0;
+
+                        // Eyes
+                        this.ctx.fillStyle = '#fff';
+                        const eyeOffset = 4;
+                        const eyeSize = 3;
+                        let eye1X, eye1Y, eye2X, eye2Y;
+
+                        if (this.direction.x === 1) {
+                            eye1X = segment.x * this.gridSize + this.gridSize - eyeOffset - eyeSize;
+                            eye1Y = segment.y * this.gridSize + eyeOffset;
+                            eye2X = eye1X;
+                            eye2Y = segment.y * this.gridSize + this.gridSize - eyeOffset - eyeSize;
+                        } else if (this.direction.x === -1) {
+                            eye1X = segment.x * this.gridSize + eyeOffset;
+                            eye1Y = segment.y * this.gridSize + eyeOffset;
+                            eye2X = eye1X;
+                            eye2Y = segment.y * this.gridSize + this.gridSize - eyeOffset - eyeSize;
+                        } else if (this.direction.y === -1) {
+                            eye1X = segment.x * this.gridSize + eyeOffset;
+                            eye1Y = segment.y * this.gridSize + eyeOffset;
+                            eye2X = segment.x * this.gridSize + this.gridSize - eyeOffset - eyeSize;
+                            eye2Y = eye1Y;
+                        } else {
+                            eye1X = segment.x * this.gridSize + eyeOffset;
+                            eye1Y = segment.y * this.gridSize + this.gridSize - eyeOffset - eyeSize;
+                            eye2X = segment.x * this.gridSize + this.gridSize - eyeOffset - eyeSize;
+                            eye2Y = eye1Y;
+                        }
+
+                        this.ctx.beginPath();
+                        this.ctx.arc(eye1X + eyeSize/2, eye1Y + eyeSize/2, eyeSize, 0, Math.PI * 2);
+                        this.ctx.arc(eye2X + eyeSize/2, eye2Y + eyeSize/2, eyeSize, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else {
+                        // Body segment
+                        this.ctx.beginPath();
+                        this.ctx.roundRect(
+                            segment.x * this.gridSize + 2,
+                            segment.y * this.gridSize + 2,
+                            this.gridSize - 4,
+                            this.gridSize - 4,
+                            4
+                        );
+                        this.ctx.fill();
+                    }
+                });
+            }
+
+            drawStar(cx, cy, spikes, outerRadius, innerRadius) {
+                let rot = Math.PI / 2 * 3;
+                let x = cx;
+                let y = cy;
+                const step = Math.PI / spikes;
+
+                this.ctx.beginPath();
+                this.ctx.moveTo(cx, cy - outerRadius);
+
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius;
+                    y = cy + Math.sin(rot) * outerRadius;
+                    this.ctx.lineTo(x, y);
+                    rot += step;
+
+                    x = cx + Math.cos(rot) * innerRadius;
+                    y = cy + Math.sin(rot) * innerRadius;
+                    this.ctx.lineTo(x, y);
+                    rot += step;
+                }
+
+                this.ctx.lineTo(cx, cy - outerRadius);
+                this.ctx.closePath();
+                this.ctx.fill();
+            }
+
+            pause() {
+                this.isPaused = true;
+                this.audio.stopBackgroundMusic();
+                document.getElementById('pauseMenu').classList.remove('hidden');
+            }
+
+            resume() {
+                this.isPaused = false;
+                document.getElementById('pauseMenu').classList.add('hidden');
+                this.audio.startBackgroundMusic();
+                this.run();
+            }
+
+            restart() {
+                this.hideAllMenus();
+                this.resetGame();
+                this.level = this.startLevel;
+                this.setupLevel();
+                this.isRunning = true;
+                this.isPaused = false;
+                this.audio.startBackgroundMusic();
+                this.run();
+            }
+
+            gameOver() {
+                this.isRunning = false;
+                this.audio.stopBackgroundMusic();
+                this.audio.playGameOverSound();
+
+                if (this.score > this.highscore) {
+                    this.highscore = this.score;
+                    localStorage.setItem('snakeHighscore', this.highscore);
+                }
+
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('finalHighscore').textContent = this.highscore;
+                document.getElementById('finalLevel').textContent = this.level;
+                document.getElementById('gameOverMenu').classList.remove('hidden');
+
+                this.updateHighscoreDisplay();
+            }
+
+            showMainMenu() {
+                this.isRunning = false;
+                this.isPaused = false;
+                this.audio.stopBackgroundMusic();
+                this.hideAllMenus();
+                document.getElementById('mainMenu').classList.remove('hidden');
+                this.resetGame();
+                this.draw();
+            }
+
+            hideAllMenus() {
+                document.getElementById('mainMenu').classList.add('hidden');
+                document.getElementById('pauseMenu').classList.add('hidden');
+                document.getElementById('gameOverMenu').classList.add('hidden');
+            }
+
+            updateScore() {
+                document.getElementById('score').textContent = this.score;
+            }
+
+            updateHighscoreDisplay() {
+                document.getElementById('highscore').textContent = this.highscore;
+            }
+
+            updateLevelDisplay() {
+                document.getElementById('levelDisplay').textContent = this.level;
+            }
+
+            toggleMusic() {
+                const enabled = this.audio.toggle();
+                document.getElementById('musicToggle').textContent = enabled ? '🎵' : '🔇';
+                if (enabled && this.isRunning && !this.isPaused) {
+                    this.audio.startBackgroundMusic();
+                }
+            }
+
+            createParticles() {
+                const container = document.getElementById('particles');
+                for (let i = 0; i < 30; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 15 + 's';
+                    particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+                    container.appendChild(particle);
+                }
+            }
+        }
+
+        // Initialize game when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new SnakeGame();
+        });
+    </script>
+</body>
+</html>
