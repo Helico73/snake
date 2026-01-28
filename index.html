@@ -288,6 +288,178 @@
                 opacity: 0;
             }
         }
+
+        /* Touch Controls */
+        .touch-controls {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 500;
+        }
+
+        .touch-dpad {
+            display: grid;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px 60px;
+            gap: 5px;
+        }
+
+        .touch-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 15px;
+            border: 2px solid #00ff88;
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: all 0.1s ease;
+        }
+
+        .touch-btn:active {
+            background: rgba(0, 255, 136, 0.5);
+            transform: scale(0.95);
+        }
+
+        .touch-btn.empty {
+            background: transparent;
+            border: none;
+        }
+
+        .touch-btn-up { grid-column: 2; grid-row: 1; }
+        .touch-btn-left { grid-column: 1; grid-row: 2; }
+        .touch-btn-center { grid-column: 2; grid-row: 2; }
+        .touch-btn-right { grid-column: 3; grid-row: 2; }
+        .touch-btn-down { grid-column: 2; grid-row: 3; }
+
+        .touch-pause {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 500;
+            display: none;
+        }
+
+        .touch-pause .touch-btn {
+            width: 50px;
+            height: 50px;
+            border-color: #00d4ff;
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+        }
+
+        .touch-pause .touch-btn:active {
+            background: rgba(0, 212, 255, 0.5);
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .score-board {
+                gap: 10px;
+                flex-wrap: wrap;
+                font-size: 0.9rem;
+            }
+
+            .score-item {
+                padding: 6px 12px;
+            }
+
+            #gameContainer {
+                width: 90vw;
+                height: 90vw;
+                max-width: 400px;
+                max-height: 400px;
+            }
+
+            .game-container {
+                padding: 10px;
+            }
+
+            .controls-info {
+                display: none;
+            }
+
+            .touch-controls,
+            .touch-pause {
+                display: block;
+            }
+
+            .menu {
+                min-width: 90vw;
+                max-width: 350px;
+                padding: 20px;
+            }
+
+            .menu h2 {
+                font-size: 1.5rem;
+                margin-bottom: 15px;
+            }
+
+            .menu-section {
+                margin-bottom: 15px;
+            }
+
+            .menu-section h3 {
+                font-size: 0.95rem;
+                margin-bottom: 10px;
+            }
+
+            .btn {
+                padding: 10px 15px;
+                font-size: 0.85rem;
+            }
+
+            .btn-start {
+                padding: 12px 30px;
+                font-size: 1.1rem;
+            }
+
+            .btn-group {
+                gap: 6px;
+            }
+
+            .camera-toggle,
+            .music-toggle {
+                padding: 8px 12px;
+                font-size: 1rem;
+            }
+
+            .camera-toggle {
+                right: 60px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .touch-dpad {
+                grid-template-columns: 50px 50px 50px;
+                grid-template-rows: 50px 50px 50px;
+            }
+
+            .touch-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+        }
+
+        /* Prevent text selection and zoom on touch */
+        .touch-controls, .touch-pause {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
     </style>
 </head>
 <body>
@@ -374,6 +546,25 @@
             <button class="btn btn-primary" id="playAgainBtn">Nochmal Spielen</button>
             <button class="btn btn-secondary" id="backToMenuBtn">Hauptmenü</button>
         </div>
+    </div>
+
+    <!-- Touch Controls -->
+    <div class="touch-controls" id="touchControls">
+        <div class="touch-dpad">
+            <div class="touch-btn empty"></div>
+            <button class="touch-btn touch-btn-up" id="touchUp">▲</button>
+            <div class="touch-btn empty"></div>
+            <button class="touch-btn touch-btn-left" id="touchLeft">◀</button>
+            <div class="touch-btn touch-btn-center empty"></div>
+            <button class="touch-btn touch-btn-right" id="touchRight">▶</button>
+            <div class="touch-btn empty"></div>
+            <button class="touch-btn touch-btn-down" id="touchDown">▼</button>
+            <div class="touch-btn empty"></div>
+        </div>
+    </div>
+
+    <div class="touch-pause" id="touchPause">
+        <button class="touch-btn" id="touchPauseBtn">⏸</button>
     </div>
 
     <script>
@@ -568,9 +759,28 @@
             init() {
                 this.initThreeJS();
                 this.setupEventListeners();
+                this.setupResizeHandler();
                 this.createParticles();
                 this.updateHighscoreDisplay();
                 this.animate();
+            }
+
+            setupResizeHandler() {
+                const resizeRenderer = () => {
+                    const container = this.container;
+                    const width = container.clientWidth;
+                    const height = container.clientHeight;
+
+                    this.renderer.setSize(width, height);
+                    this.camera.aspect = width / height;
+                    this.camera.updateProjectionMatrix();
+                };
+
+                // Initial resize
+                resizeRenderer();
+
+                // Resize on window resize
+                window.addEventListener('resize', resizeRenderer);
             }
 
             initThreeJS() {
@@ -1036,6 +1246,107 @@
                         this.startLevel = parseInt(e.target.dataset.level);
                     });
                 });
+
+                // Touch controls setup
+                this.setupTouchControls();
+            }
+
+            setupTouchControls() {
+                // Touch button controls
+                const touchUp = document.getElementById('touchUp');
+                const touchDown = document.getElementById('touchDown');
+                const touchLeft = document.getElementById('touchLeft');
+                const touchRight = document.getElementById('touchRight');
+                const touchPauseBtn = document.getElementById('touchPauseBtn');
+
+                const handleTouchDirection = (dir) => {
+                    return (e) => {
+                        e.preventDefault();
+                        if (!this.isRunning || this.isPaused) return;
+
+                        if (dir === 'up' && this.direction.y !== 1) {
+                            this.nextDirection = { x: 0, y: -1 };
+                        } else if (dir === 'down' && this.direction.y !== -1) {
+                            this.nextDirection = { x: 0, y: 1 };
+                        } else if (dir === 'left' && this.direction.x !== 1) {
+                            this.nextDirection = { x: -1, y: 0 };
+                        } else if (dir === 'right' && this.direction.x !== -1) {
+                            this.nextDirection = { x: 1, y: 0 };
+                        }
+                    };
+                };
+
+                // Use both touch and click for compatibility
+                ['touchstart', 'mousedown'].forEach(eventType => {
+                    touchUp.addEventListener(eventType, handleTouchDirection('up'), { passive: false });
+                    touchDown.addEventListener(eventType, handleTouchDirection('down'), { passive: false });
+                    touchLeft.addEventListener(eventType, handleTouchDirection('left'), { passive: false });
+                    touchRight.addEventListener(eventType, handleTouchDirection('right'), { passive: false });
+                });
+
+                touchPauseBtn.addEventListener('click', () => {
+                    if (this.isRunning && !this.isPaused) {
+                        this.pause();
+                    } else if (this.isPaused) {
+                        this.resume();
+                    }
+                });
+
+                // Swipe controls on game container
+                this.setupSwipeControls();
+            }
+
+            setupSwipeControls() {
+                let touchStartX = 0;
+                let touchStartY = 0;
+                let touchEndX = 0;
+                let touchEndY = 0;
+                const minSwipeDistance = 30;
+
+                const gameContainer = document.getElementById('gameContainer');
+
+                gameContainer.addEventListener('touchstart', (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                    touchStartY = e.changedTouches[0].screenY;
+                }, { passive: true });
+
+                gameContainer.addEventListener('touchend', (e) => {
+                    if (!this.isRunning || this.isPaused) return;
+
+                    touchEndX = e.changedTouches[0].screenX;
+                    touchEndY = e.changedTouches[0].screenY;
+
+                    const deltaX = touchEndX - touchStartX;
+                    const deltaY = touchEndY - touchStartY;
+
+                    // Determine swipe direction based on larger delta
+                    if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                        // Horizontal swipe
+                        if (Math.abs(deltaX) > minSwipeDistance) {
+                            if (deltaX > 0 && this.direction.x !== -1) {
+                                this.nextDirection = { x: 1, y: 0 }; // Right
+                            } else if (deltaX < 0 && this.direction.x !== 1) {
+                                this.nextDirection = { x: -1, y: 0 }; // Left
+                            }
+                        }
+                    } else {
+                        // Vertical swipe
+                        if (Math.abs(deltaY) > minSwipeDistance) {
+                            if (deltaY > 0 && this.direction.y !== -1) {
+                                this.nextDirection = { x: 0, y: 1 }; // Down
+                            } else if (deltaY < 0 && this.direction.y !== 1) {
+                                this.nextDirection = { x: 0, y: -1 }; // Up
+                            }
+                        }
+                    }
+                }, { passive: true });
+
+                // Prevent default touch behavior to avoid scrolling during game
+                document.body.addEventListener('touchmove', (e) => {
+                    if (this.isRunning && !this.isPaused) {
+                        e.preventDefault();
+                    }
+                }, { passive: false });
             }
 
             cycleCamera() {
