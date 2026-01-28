@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snake Deluxe</title>
+    <title>Snake Deluxe 3D</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -57,12 +58,20 @@
             font-weight: bold;
         }
 
-        #gameCanvas {
+        #gameContainer {
             border: 3px solid #00ff88;
             border-radius: 10px;
             box-shadow: 0 0 30px rgba(0, 255, 136, 0.3),
                         inset 0 0 50px rgba(0, 0, 0, 0.5);
             background: #0a0a15;
+            width: 600px;
+            height: 600px;
+            position: relative;
+            display: inline-block;
+        }
+
+        #gameContainer canvas {
+            border-radius: 8px;
         }
 
         .menu {
@@ -188,6 +197,7 @@
             left: 10px;
             display: flex;
             gap: 10px;
+            z-index: 50;
         }
 
         .power-up-badge {
@@ -220,6 +230,25 @@
 
         .music-toggle:hover {
             background: rgba(0, 255, 136, 0.2);
+        }
+
+        .camera-toggle {
+            position: fixed;
+            top: 20px;
+            right: 80px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #00d4ff;
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .camera-toggle:hover {
+            background: rgba(0, 212, 255, 0.2);
         }
 
         .particles {
@@ -264,10 +293,11 @@
 <body>
     <div class="particles" id="particles"></div>
 
+    <button class="camera-toggle" id="cameraToggle">📷</button>
     <button class="music-toggle" id="musicToggle">🎵</button>
 
     <div class="game-container">
-        <h1>🐍 Snake Deluxe</h1>
+        <h1>🐍 Snake Deluxe 3D</h1>
 
         <div class="score-board">
             <div class="score-item">Punkte: <span id="score">0</span></div>
@@ -276,18 +306,18 @@
         </div>
 
         <div style="position: relative; display: inline-block;">
-            <canvas id="gameCanvas" width="600" height="600"></canvas>
+            <div id="gameContainer"></div>
             <div class="power-up-indicator" id="powerUpIndicator"></div>
         </div>
 
         <div class="controls-info">
-            Steuerung: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> oder <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> | <kbd>P</kbd> Pause | <kbd>M</kbd> Musik
+            Steuerung: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> oder <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> | <kbd>P</kbd> Pause | <kbd>M</kbd> Musik | <kbd>C</kbd> Kamera
         </div>
     </div>
 
     <!-- Hauptmenü -->
     <div class="menu" id="mainMenu">
-        <h2>🐍 Snake Deluxe</h2>
+        <h2>🐍 Snake Deluxe 3D</h2>
 
         <div class="menu-section">
             <h3>Spielmodus</h3>
@@ -384,9 +414,9 @@
             }
 
             playEatSound() {
-                this.playNote(523.25, 0.1, 'sine', 0.2); // C5
-                setTimeout(() => this.playNote(659.25, 0.1, 'sine', 0.2), 50); // E5
-                setTimeout(() => this.playNote(783.99, 0.15, 'sine', 0.2), 100); // G5
+                this.playNote(523.25, 0.1, 'sine', 0.2);
+                setTimeout(() => this.playNote(659.25, 0.1, 'sine', 0.2), 50);
+                setTimeout(() => this.playNote(783.99, 0.15, 'sine', 0.2), 100);
             }
 
             playPowerUpSound() {
@@ -421,23 +451,22 @@
             playMusicLoop() {
                 if (!this.isPlaying || !this.musicEnabled) return;
 
-                // Einfache Melodie-Sequenz
                 const melody = [
-                    { note: 261.63, duration: 0.25 }, // C4
-                    { note: 293.66, duration: 0.25 }, // D4
-                    { note: 329.63, duration: 0.25 }, // E4
-                    { note: 349.23, duration: 0.25 }, // F4
-                    { note: 392.00, duration: 0.5 },  // G4
-                    { note: 349.23, duration: 0.25 }, // F4
-                    { note: 329.63, duration: 0.25 }, // E4
-                    { note: 293.66, duration: 0.5 },  // D4
+                    { note: 261.63, duration: 0.25 },
+                    { note: 293.66, duration: 0.25 },
+                    { note: 329.63, duration: 0.25 },
+                    { note: 349.23, duration: 0.25 },
+                    { note: 392.00, duration: 0.5 },
+                    { note: 349.23, duration: 0.25 },
+                    { note: 329.63, duration: 0.25 },
+                    { note: 293.66, duration: 0.5 },
                 ];
 
                 const bass = [
-                    { note: 130.81, duration: 1 }, // C3
-                    { note: 146.83, duration: 1 }, // D3
-                    { note: 164.81, duration: 1 }, // E3
-                    { note: 196.00, duration: 1 }, // G3
+                    { note: 130.81, duration: 1 },
+                    { note: 146.83, duration: 1 },
+                    { note: 164.81, duration: 1 },
+                    { note: 196.00, duration: 1 },
                 ];
 
                 let melodyTime = 0;
@@ -460,7 +489,6 @@
                     bassTime += duration;
                 });
 
-                // Loop nach 4 Sekunden
                 setTimeout(() => this.playMusicLoop(), 4000);
             }
 
@@ -477,15 +505,34 @@
             }
         }
 
-        // ==================== GAME CLASS ====================
-        class SnakeGame {
+        // ==================== 3D GAME CLASS ====================
+        class SnakeGame3D {
             constructor() {
-                this.canvas = document.getElementById('gameCanvas');
-                this.ctx = this.canvas.getContext('2d');
-                this.gridSize = 20;
-                this.tileCount = this.canvas.width / this.gridSize;
+                this.container = document.getElementById('gameContainer');
+                this.gridSize = 1;
+                this.tileCount = 30;
+                this.fieldSize = this.tileCount * this.gridSize;
 
                 this.audio = new AudioSystem();
+
+                // Three.js components
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.lights = [];
+
+                // 3D Objects
+                this.snakeMeshes = [];
+                this.foodMesh = null;
+                this.powerUpMesh = null;
+                this.wallMeshes = [];
+                this.portalMeshes = [];
+                this.groundMesh = null;
+                this.gridLines = null;
+
+                // Camera settings
+                this.cameraMode = 0; // 0: isometric, 1: top-down, 2: follow
+                this.cameraAngle = 0;
 
                 // Game state
                 this.snake = [];
@@ -508,6 +555,7 @@
                 this.isRunning = false;
                 this.isPaused = false;
                 this.gameLoop = null;
+                this.animationFrame = null;
 
                 // Power-up effects
                 this.activePowerUps = [];
@@ -518,17 +566,444 @@
             }
 
             init() {
+                this.initThreeJS();
                 this.setupEventListeners();
                 this.createParticles();
                 this.updateHighscoreDisplay();
-                this.draw(); // Draw initial state
+                this.animate();
+            }
+
+            initThreeJS() {
+                // Scene
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x0a0a15);
+                this.scene.fog = new THREE.Fog(0x0a0a15, 30, 60);
+
+                // Camera
+                this.camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
+                this.setCameraPosition();
+
+                // Renderer
+                this.renderer = new THREE.WebGLRenderer({ antialias: true });
+                this.renderer.setSize(600, 600);
+                this.renderer.shadowMap.enabled = true;
+                this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+                this.container.appendChild(this.renderer.domElement);
+
+                // Lights
+                const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+                this.scene.add(ambientLight);
+
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(20, 40, 20);
+                directionalLight.castShadow = true;
+                directionalLight.shadow.mapSize.width = 2048;
+                directionalLight.shadow.mapSize.height = 2048;
+                directionalLight.shadow.camera.near = 1;
+                directionalLight.shadow.camera.far = 100;
+                directionalLight.shadow.camera.left = -30;
+                directionalLight.shadow.camera.right = 30;
+                directionalLight.shadow.camera.top = 30;
+                directionalLight.shadow.camera.bottom = -30;
+                this.scene.add(directionalLight);
+
+                const pointLight = new THREE.PointLight(0x00ff88, 0.5, 50);
+                pointLight.position.set(15, 10, 15);
+                this.scene.add(pointLight);
+
+                // Ground
+                this.createGround();
+
+                // Grid
+                this.createGrid();
+            }
+
+            setCameraPosition() {
+                const center = this.tileCount / 2;
+                switch (this.cameraMode) {
+                    case 0: // Isometric
+                        this.camera.position.set(center + 25, 35, center + 25);
+                        this.camera.lookAt(center, 0, center);
+                        break;
+                    case 1: // Top-down
+                        this.camera.position.set(center, 40, center);
+                        this.camera.lookAt(center, 0, center);
+                        break;
+                    case 2: // Angled
+                        this.camera.position.set(center, 30, center + 30);
+                        this.camera.lookAt(center, 0, center);
+                        break;
+                }
+            }
+
+            createGround() {
+                const groundGeometry = new THREE.PlaneGeometry(this.tileCount + 2, this.tileCount + 2);
+                const groundMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x0f1525,
+                    roughness: 0.8,
+                    metalness: 0.2
+                });
+                this.groundMesh = new THREE.Mesh(groundGeometry, groundMaterial);
+                this.groundMesh.rotation.x = -Math.PI / 2;
+                this.groundMesh.position.set(this.tileCount / 2, -0.5, this.tileCount / 2);
+                this.groundMesh.receiveShadow = true;
+                this.scene.add(this.groundMesh);
+
+                // Border
+                const borderGeometry = new THREE.BoxGeometry(this.tileCount + 2, 0.5, 0.3);
+                const borderMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x00ff88,
+                    emissive: 0x00ff88,
+                    emissiveIntensity: 0.3
+                });
+
+                const borders = [
+                    { pos: [this.tileCount / 2, -0.25, -0.5], rot: [0, 0, 0] },
+                    { pos: [this.tileCount / 2, -0.25, this.tileCount + 0.5], rot: [0, 0, 0] },
+                    { pos: [-0.5, -0.25, this.tileCount / 2], rot: [0, Math.PI / 2, 0] },
+                    { pos: [this.tileCount + 0.5, -0.25, this.tileCount / 2], rot: [0, Math.PI / 2, 0] }
+                ];
+
+                borders.forEach(({ pos, rot }) => {
+                    const border = new THREE.Mesh(borderGeometry, borderMaterial);
+                    border.position.set(...pos);
+                    border.rotation.set(...rot);
+                    this.scene.add(border);
+                });
+            }
+
+            createGrid() {
+                const gridGroup = new THREE.Group();
+                const lineMaterial = new THREE.LineBasicMaterial({
+                    color: 0x00ff88,
+                    transparent: true,
+                    opacity: 0.1
+                });
+
+                for (let i = 0; i <= this.tileCount; i++) {
+                    // Vertical lines
+                    const vGeometry = new THREE.BufferGeometry().setFromPoints([
+                        new THREE.Vector3(i, -0.49, 0),
+                        new THREE.Vector3(i, -0.49, this.tileCount)
+                    ]);
+                    gridGroup.add(new THREE.Line(vGeometry, lineMaterial));
+
+                    // Horizontal lines
+                    const hGeometry = new THREE.BufferGeometry().setFromPoints([
+                        new THREE.Vector3(0, -0.49, i),
+                        new THREE.Vector3(this.tileCount, -0.49, i)
+                    ]);
+                    gridGroup.add(new THREE.Line(hGeometry, lineMaterial));
+                }
+
+                this.gridLines = gridGroup;
+                this.scene.add(gridGroup);
+            }
+
+            createSnakeSegment(x, y, isHead = false, index = 0, total = 1) {
+                const progress = index / total;
+                let color;
+
+                if (this.isInvincible) {
+                    color = new THREE.Color().setHSL((Date.now() / 1000 + index * 0.1) % 1, 1, 0.5);
+                } else {
+                    const hue = (140 - progress * 30) / 360;
+                    color = new THREE.Color().setHSL(hue, 0.8, 0.5 - progress * 0.15);
+                }
+
+                const geometry = isHead
+                    ? new THREE.BoxGeometry(0.9, 0.6, 0.9)
+                    : new THREE.BoxGeometry(0.8, 0.5, 0.8);
+
+                const material = new THREE.MeshStandardMaterial({
+                    color: color,
+                    roughness: 0.3,
+                    metalness: 0.5,
+                    emissive: color,
+                    emissiveIntensity: 0.2
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(x + 0.5, isHead ? 0.3 : 0.25, y + 0.5);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                if (isHead) {
+                    // Eyes
+                    const eyeGeometry = new THREE.SphereGeometry(0.1, 16, 16);
+                    const eyeMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                    const pupilGeometry = new THREE.SphereGeometry(0.05, 16, 16);
+                    const pupilMaterial = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+                    const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                    const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+                    const leftPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+                    const rightPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+
+                    // Position eyes based on direction
+                    const eyeOffset = 0.25;
+                    const eyeForward = 0.35;
+
+                    if (this.direction.x === 1) {
+                        leftEye.position.set(eyeForward, 0.1, -eyeOffset);
+                        rightEye.position.set(eyeForward, 0.1, eyeOffset);
+                        leftPupil.position.set(eyeForward + 0.05, 0.1, -eyeOffset);
+                        rightPupil.position.set(eyeForward + 0.05, 0.1, eyeOffset);
+                    } else if (this.direction.x === -1) {
+                        leftEye.position.set(-eyeForward, 0.1, -eyeOffset);
+                        rightEye.position.set(-eyeForward, 0.1, eyeOffset);
+                        leftPupil.position.set(-eyeForward - 0.05, 0.1, -eyeOffset);
+                        rightPupil.position.set(-eyeForward - 0.05, 0.1, eyeOffset);
+                    } else if (this.direction.y === -1) {
+                        leftEye.position.set(-eyeOffset, 0.1, -eyeForward);
+                        rightEye.position.set(eyeOffset, 0.1, -eyeForward);
+                        leftPupil.position.set(-eyeOffset, 0.1, -eyeForward - 0.05);
+                        rightPupil.position.set(eyeOffset, 0.1, -eyeForward - 0.05);
+                    } else {
+                        leftEye.position.set(-eyeOffset, 0.1, eyeForward);
+                        rightEye.position.set(eyeOffset, 0.1, eyeForward);
+                        leftPupil.position.set(-eyeOffset, 0.1, eyeForward + 0.05);
+                        rightPupil.position.set(eyeOffset, 0.1, eyeForward + 0.05);
+                    }
+
+                    mesh.add(leftEye);
+                    mesh.add(rightEye);
+                    mesh.add(leftPupil);
+                    mesh.add(rightPupil);
+                }
+
+                return mesh;
+            }
+
+            createFood(x, y) {
+                const geometry = new THREE.SphereGeometry(0.4, 32, 32);
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0xff6b6b,
+                    roughness: 0.2,
+                    metalness: 0.8,
+                    emissive: 0xff6b6b,
+                    emissiveIntensity: 0.5
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(x + 0.5, 0.4, y + 0.5);
+                mesh.castShadow = true;
+
+                // Add glow
+                const glowGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+                const glowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xff6b6b,
+                    transparent: true,
+                    opacity: 0.3
+                });
+                const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                mesh.add(glow);
+
+                return mesh;
+            }
+
+            createPowerUp(x, y, type) {
+                const colors = {
+                    speed: 0xffff00,
+                    invincible: 0x00ffff,
+                    shrink: 0xff00ff,
+                    bonus: 0xffd700
+                };
+
+                const color = colors[type] || 0xffffff;
+
+                // Star shape
+                const shape = new THREE.Shape();
+                const outerRadius = 0.4;
+                const innerRadius = 0.2;
+                const spikes = 5;
+
+                for (let i = 0; i < spikes * 2; i++) {
+                    const radius = i % 2 === 0 ? outerRadius : innerRadius;
+                    const angle = (i * Math.PI) / spikes - Math.PI / 2;
+                    const px = Math.cos(angle) * radius;
+                    const py = Math.sin(angle) * radius;
+                    if (i === 0) {
+                        shape.moveTo(px, py);
+                    } else {
+                        shape.lineTo(px, py);
+                    }
+                }
+                shape.closePath();
+
+                const extrudeSettings = { depth: 0.2, bevelEnabled: false };
+                const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+                const material = new THREE.MeshStandardMaterial({
+                    color: color,
+                    roughness: 0.2,
+                    metalness: 0.8,
+                    emissive: color,
+                    emissiveIntensity: 0.7
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(x + 0.5, 0.5, y + 0.5);
+                mesh.rotation.x = -Math.PI / 2;
+                mesh.castShadow = true;
+
+                return mesh;
+            }
+
+            createWall(x, y) {
+                const geometry = new THREE.BoxGeometry(0.95, 1, 0.95);
+                const material = new THREE.MeshStandardMaterial({
+                    color: 0x555555,
+                    roughness: 0.7,
+                    metalness: 0.3
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(x + 0.5, 0.5, y + 0.5);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                return mesh;
+            }
+
+            createPortal(x, y, colorHex) {
+                const group = new THREE.Group();
+
+                // Ring
+                const ringGeometry = new THREE.TorusGeometry(0.4, 0.08, 16, 32);
+                const ringMaterial = new THREE.MeshStandardMaterial({
+                    color: colorHex,
+                    emissive: colorHex,
+                    emissiveIntensity: 0.8,
+                    roughness: 0.2,
+                    metalness: 0.8
+                });
+                const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.1;
+                group.add(ring);
+
+                // Inner glow
+                const glowGeometry = new THREE.CircleGeometry(0.35, 32);
+                const glowMaterial = new THREE.MeshBasicMaterial({
+                    color: colorHex,
+                    transparent: true,
+                    opacity: 0.5,
+                    side: THREE.DoubleSide
+                });
+                const glow = new THREE.Mesh(glowGeometry, glowMaterial);
+                glow.rotation.x = -Math.PI / 2;
+                glow.position.y = 0.05;
+                group.add(glow);
+
+                group.position.set(x + 0.5, 0, y + 0.5);
+                return group;
+            }
+
+            updateSnake() {
+                // Remove old snake meshes
+                this.snakeMeshes.forEach(mesh => this.scene.remove(mesh));
+                this.snakeMeshes = [];
+
+                // Create new snake meshes
+                this.snake.forEach((segment, index) => {
+                    const mesh = this.createSnakeSegment(
+                        segment.x,
+                        segment.y,
+                        index === 0,
+                        index,
+                        this.snake.length
+                    );
+                    this.snakeMeshes.push(mesh);
+                    this.scene.add(mesh);
+                });
+            }
+
+            updateFood() {
+                if (this.foodMesh) {
+                    this.scene.remove(this.foodMesh);
+                }
+                this.foodMesh = this.createFood(this.food.x, this.food.y);
+                this.scene.add(this.foodMesh);
+            }
+
+            updatePowerUpMesh() {
+                if (this.powerUpMesh) {
+                    this.scene.remove(this.powerUpMesh);
+                    this.powerUpMesh = null;
+                }
+                if (this.powerUp) {
+                    this.powerUpMesh = this.createPowerUp(this.powerUp.x, this.powerUp.y, this.powerUp.type);
+                    this.scene.add(this.powerUpMesh);
+                }
+            }
+
+            updateWalls() {
+                this.wallMeshes.forEach(mesh => this.scene.remove(mesh));
+                this.wallMeshes = [];
+
+                this.walls.forEach(wall => {
+                    const mesh = this.createWall(wall.x, wall.y);
+                    this.wallMeshes.push(mesh);
+                    this.scene.add(mesh);
+                });
+            }
+
+            updatePortals() {
+                this.portalMeshes.forEach(mesh => this.scene.remove(mesh));
+                this.portalMeshes = [];
+
+                const colors = [0xff00ff, 0x00ffff];
+                this.portals.forEach(([p1, p2], index) => {
+                    const color = colors[index % colors.length];
+                    const portal1 = this.createPortal(p1.x, p1.y, color);
+                    const portal2 = this.createPortal(p2.x, p2.y, color);
+                    this.portalMeshes.push(portal1, portal2);
+                    this.scene.add(portal1);
+                    this.scene.add(portal2);
+                });
+            }
+
+            animate() {
+                this.animationFrame = requestAnimationFrame(() => this.animate());
+
+                // Animate food
+                if (this.foodMesh) {
+                    this.foodMesh.rotation.y += 0.02;
+                    this.foodMesh.position.y = 0.4 + Math.sin(Date.now() / 300) * 0.1;
+                }
+
+                // Animate power-up
+                if (this.powerUpMesh) {
+                    this.powerUpMesh.rotation.z += 0.03;
+                    this.powerUpMesh.position.y = 0.5 + Math.sin(Date.now() / 200) * 0.15;
+                }
+
+                // Animate portals
+                this.portalMeshes.forEach((portal, index) => {
+                    portal.rotation.y += 0.02;
+                    portal.children.forEach(child => {
+                        if (child.geometry.type === 'TorusGeometry') {
+                            child.rotation.z += 0.05;
+                        }
+                    });
+                });
+
+                // Slowly rotate camera in isometric mode
+                if (this.cameraMode === 0 && this.isRunning && !this.isPaused) {
+                    this.cameraAngle += 0.001;
+                    const center = this.tileCount / 2;
+                    const distance = 35;
+                    this.camera.position.x = center + Math.cos(this.cameraAngle) * distance;
+                    this.camera.position.z = center + Math.sin(this.cameraAngle) * distance;
+                    this.camera.lookAt(center, 0, center);
+                }
+
+                this.renderer.render(this.scene, this.camera);
             }
 
             setupEventListeners() {
-                // Keyboard controls
                 document.addEventListener('keydown', (e) => this.handleKeyPress(e));
 
-                // Menu buttons
                 document.getElementById('startBtn').addEventListener('click', () => this.startGame());
                 document.getElementById('resumeBtn').addEventListener('click', () => this.resume());
                 document.getElementById('restartBtn').addEventListener('click', () => this.restart());
@@ -536,8 +1011,8 @@
                 document.getElementById('playAgainBtn').addEventListener('click', () => this.restart());
                 document.getElementById('backToMenuBtn').addEventListener('click', () => this.showMainMenu());
                 document.getElementById('musicToggle').addEventListener('click', () => this.toggleMusic());
+                document.getElementById('cameraToggle').addEventListener('click', () => this.cycleCamera());
 
-                // Mode/Difficulty/Level selection
                 document.querySelectorAll('[data-mode]').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
@@ -563,13 +1038,17 @@
                 });
             }
 
+            cycleCamera() {
+                this.cameraMode = (this.cameraMode + 1) % 3;
+                this.cameraAngle = 0;
+                this.setCameraPosition();
+            }
+
             handleKeyPress(e) {
-                // Prevent default for game keys
-                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', 'p', 'P', 'm', 'M'].includes(e.key)) {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', 'p', 'P', 'm', 'M', 'c', 'C'].includes(e.key)) {
                     e.preventDefault();
                 }
 
-                // Direction controls
                 const key = e.key.toLowerCase();
 
                 if ((key === 'arrowup' || key === 'w') && this.direction.y !== 1) {
@@ -588,6 +1067,8 @@
                     }
                 } else if (key === 'm') {
                     this.toggleMusic();
+                } else if (key === 'c') {
+                    this.cycleCamera();
                 }
             }
 
@@ -619,45 +1100,59 @@
                 this.speedBoost = false;
                 this.updateScore();
                 this.updatePowerUpDisplay();
+
+                // Clear 3D objects
+                this.snakeMeshes.forEach(mesh => this.scene.remove(mesh));
+                this.snakeMeshes = [];
+                this.wallMeshes.forEach(mesh => this.scene.remove(mesh));
+                this.wallMeshes = [];
+                this.portalMeshes.forEach(mesh => this.scene.remove(mesh));
+                this.portalMeshes = [];
+                if (this.foodMesh) {
+                    this.scene.remove(this.foodMesh);
+                    this.foodMesh = null;
+                }
+                if (this.powerUpMesh) {
+                    this.scene.remove(this.powerUpMesh);
+                    this.powerUpMesh = null;
+                }
             }
 
             setupLevel() {
                 this.walls = [];
                 this.portals = [];
 
-                // Geschwindigkeit basierend auf Schwierigkeit
                 const baseSpeed = {
                     'easy': 150,
                     'normal': 100,
                     'hard': 70
                 }[this.difficulty];
 
-                // Level-spezifische Anpassungen
                 this.gameSpeed = baseSpeed - (this.level - 1) * 10;
                 this.gameSpeed = Math.max(this.gameSpeed, 40);
 
-                // Labyrinth-Modus: Wände hinzufügen
                 if (this.gameMode === 'maze' || this.level >= 3) {
                     this.generateWalls();
                 }
 
-                // Portal-Modus: Portale hinzufügen
                 if (this.gameMode === 'portal' || this.level >= 4) {
                     this.generatePortals();
                 }
 
-                // Speed-Modus: Schneller
                 if (this.gameMode === 'speed') {
                     this.gameSpeed = Math.max(this.gameSpeed - 30, 30);
                 }
 
                 this.spawnFood();
                 this.updateLevelDisplay();
+                this.updateWalls();
+                this.updatePortals();
+                this.updateSnake();
+                this.updateFood();
             }
 
             generateWalls() {
                 const patterns = [
-                    // Level 1-2: Einfache Wände
                     () => {
                         for (let i = 5; i < 25; i++) {
                             if (i !== 15) {
@@ -666,7 +1161,6 @@
                             }
                         }
                     },
-                    // Level 3: Kreuz
                     () => {
                         for (let i = 8; i < 22; i++) {
                             if (i !== 15) {
@@ -675,16 +1169,13 @@
                             }
                         }
                     },
-                    // Level 4: Spirale
                     () => {
                         for (let i = 5; i < 25; i++) this.walls.push({ x: i, y: 5 });
                         for (let i = 5; i < 20; i++) this.walls.push({ x: 25, y: i });
                         for (let i = 10; i < 26; i++) this.walls.push({ x: i, y: 20 });
                         for (let i = 10; i < 20; i++) this.walls.push({ x: 10, y: i });
                     },
-                    // Level 5: Komplex
                     () => {
-                        // Äußerer Rahmen mit Öffnungen
                         for (let i = 3; i < 27; i++) {
                             if (i !== 15) {
                                 this.walls.push({ x: i, y: 3 });
@@ -695,7 +1186,6 @@
                                 this.walls.push({ x: 27, y: i });
                             }
                         }
-                        // Innere Hindernisse
                         for (let i = 8; i < 12; i++) {
                             this.walls.push({ x: i, y: 8 });
                             this.walls.push({ x: i, y: 22 });
@@ -732,22 +1222,18 @@
                 if (!this.isRunning || this.isPaused) return;
 
                 this.update();
-                this.draw();
 
                 const speed = this.speedBoost ? this.gameSpeed * 0.6 : this.gameSpeed;
                 this.gameLoop = setTimeout(() => this.run(), speed);
             }
 
             update() {
-                // Update direction
                 this.direction = { ...this.nextDirection };
 
-                // Calculate new head position
                 const head = { ...this.snake[0] };
                 head.x += this.direction.x;
                 head.y += this.direction.y;
 
-                // Portal-Check
                 for (const [portal1, portal2] of this.portals) {
                     if (head.x === portal1.x && head.y === portal1.y) {
                         head.x = portal2.x + this.direction.x;
@@ -760,22 +1246,18 @@
                     }
                 }
 
-                // Wall wrap oder Collision
                 if (this.gameMode === 'classic' && this.level < 3) {
-                    // Wrap around
                     if (head.x < 0) head.x = this.tileCount - 1;
                     if (head.x >= this.tileCount) head.x = 0;
                     if (head.y < 0) head.y = this.tileCount - 1;
                     if (head.y >= this.tileCount) head.y = 0;
                 } else {
-                    // Wall collision
                     if (head.x < 0 || head.x >= this.tileCount ||
                         head.y < 0 || head.y >= this.tileCount) {
                         if (!this.isInvincible) {
                             this.gameOver();
                             return;
                         }
-                        // Wrap if invincible
                         if (head.x < 0) head.x = this.tileCount - 1;
                         if (head.x >= this.tileCount) head.x = 0;
                         if (head.y < 0) head.y = this.tileCount - 1;
@@ -783,7 +1265,6 @@
                     }
                 }
 
-                // Wall collision (maze walls)
                 if (this.walls.some(w => w.x === head.x && w.y === head.y)) {
                     if (!this.isInvincible) {
                         this.gameOver();
@@ -791,7 +1272,6 @@
                     }
                 }
 
-                // Self collision
                 if (this.snake.some(segment => segment.x === head.x && segment.y === head.y)) {
                     if (!this.isInvincible) {
                         this.gameOver();
@@ -799,22 +1279,19 @@
                     }
                 }
 
-                // Add new head
                 this.snake.unshift(head);
 
-                // Check food collision
                 if (head.x === this.food.x && head.y === this.food.y) {
                     this.score += 10 * this.level;
                     this.updateScore();
                     this.audio.playEatSound();
                     this.spawnFood();
+                    this.updateFood();
 
-                    // Level up every 100 points
                     if (this.score > 0 && this.score % 100 === 0) {
                         this.levelUp();
                     }
 
-                    // Chance for power-up
                     if (Math.random() < 0.3 && !this.powerUp) {
                         this.spawnPowerUp();
                     }
@@ -822,13 +1299,12 @@
                     this.snake.pop();
                 }
 
-                // Check power-up collision
                 if (this.powerUp && head.x === this.powerUp.x && head.y === this.powerUp.y) {
                     this.collectPowerUp();
                 }
 
-                // Update power-up timers
                 this.updatePowerUps();
+                this.updateSnake();
             }
 
             spawnFood() {
@@ -858,9 +1334,13 @@
                     (this.food.x === this.powerUp.x && this.food.y === this.powerUp.y)
                 );
 
-                // Power-up verschwindet nach 10 Sekunden
+                this.updatePowerUpMesh();
+
                 setTimeout(() => {
-                    if (this.powerUp) this.powerUp = null;
+                    if (this.powerUp) {
+                        this.powerUp = null;
+                        this.updatePowerUpMesh();
+                    }
                 }, 10000);
             }
 
@@ -889,6 +1369,7 @@
                 }
 
                 this.powerUp = null;
+                this.updatePowerUpMesh();
                 this.updatePowerUpDisplay();
             }
 
@@ -919,210 +1400,6 @@
                     this.audio.playLevelUpSound();
                     this.setupLevel();
                 }
-            }
-
-            draw() {
-                // Clear canvas with gradient
-                const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
-                gradient.addColorStop(0, '#0a0a15');
-                gradient.addColorStop(1, '#0f1525');
-                this.ctx.fillStyle = gradient;
-                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-                // Draw grid
-                this.ctx.strokeStyle = 'rgba(0, 255, 136, 0.05)';
-                this.ctx.lineWidth = 1;
-                for (let i = 0; i <= this.tileCount; i++) {
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(i * this.gridSize, 0);
-                    this.ctx.lineTo(i * this.gridSize, this.canvas.height);
-                    this.ctx.stroke();
-                    this.ctx.beginPath();
-                    this.ctx.moveTo(0, i * this.gridSize);
-                    this.ctx.lineTo(this.canvas.width, i * this.gridSize);
-                    this.ctx.stroke();
-                }
-
-                // Draw walls
-                this.walls.forEach(wall => {
-                    const wallGradient = this.ctx.createLinearGradient(
-                        wall.x * this.gridSize, wall.y * this.gridSize,
-                        (wall.x + 1) * this.gridSize, (wall.y + 1) * this.gridSize
-                    );
-                    wallGradient.addColorStop(0, '#444');
-                    wallGradient.addColorStop(1, '#666');
-                    this.ctx.fillStyle = wallGradient;
-                    this.ctx.fillRect(wall.x * this.gridSize + 1, wall.y * this.gridSize + 1,
-                                      this.gridSize - 2, this.gridSize - 2);
-                });
-
-                // Draw portals
-                this.portals.forEach(([p1, p2], index) => {
-                    const colors = ['#ff00ff', '#00ffff'];
-                    [p1, p2].forEach(portal => {
-                        this.ctx.beginPath();
-                        this.ctx.arc(
-                            portal.x * this.gridSize + this.gridSize / 2,
-                            portal.y * this.gridSize + this.gridSize / 2,
-                            this.gridSize / 2 - 2,
-                            0, Math.PI * 2
-                        );
-                        this.ctx.fillStyle = colors[index];
-                        this.ctx.shadowColor = colors[index];
-                        this.ctx.shadowBlur = 15;
-                        this.ctx.fill();
-                        this.ctx.shadowBlur = 0;
-                    });
-                });
-
-                // Draw food
-                const foodGradient = this.ctx.createRadialGradient(
-                    this.food.x * this.gridSize + this.gridSize / 2,
-                    this.food.y * this.gridSize + this.gridSize / 2,
-                    0,
-                    this.food.x * this.gridSize + this.gridSize / 2,
-                    this.food.y * this.gridSize + this.gridSize / 2,
-                    this.gridSize / 2
-                );
-                foodGradient.addColorStop(0, '#ff6b6b');
-                foodGradient.addColorStop(1, '#ee5a5a');
-                this.ctx.fillStyle = foodGradient;
-                this.ctx.shadowColor = '#ff6b6b';
-                this.ctx.shadowBlur = 10;
-                this.ctx.beginPath();
-                this.ctx.arc(
-                    this.food.x * this.gridSize + this.gridSize / 2,
-                    this.food.y * this.gridSize + this.gridSize / 2,
-                    this.gridSize / 2 - 2,
-                    0, Math.PI * 2
-                );
-                this.ctx.fill();
-                this.ctx.shadowBlur = 0;
-
-                // Draw power-up
-                if (this.powerUp) {
-                    const powerUpColors = {
-                        speed: '#ffff00',
-                        invincible: '#00ffff',
-                        shrink: '#ff00ff',
-                        bonus: '#ffd700'
-                    };
-                    const color = powerUpColors[this.powerUp.type];
-                    this.ctx.fillStyle = color;
-                    this.ctx.shadowColor = color;
-                    this.ctx.shadowBlur = 15;
-
-                    // Star shape
-                    this.drawStar(
-                        this.powerUp.x * this.gridSize + this.gridSize / 2,
-                        this.powerUp.y * this.gridSize + this.gridSize / 2,
-                        5, this.gridSize / 2 - 2, this.gridSize / 4
-                    );
-                    this.ctx.shadowBlur = 0;
-                }
-
-                // Draw snake
-                this.snake.forEach((segment, index) => {
-                    const isHead = index === 0;
-                    const progress = index / this.snake.length;
-
-                    // Color gradient from head to tail
-                    let color;
-                    if (this.isInvincible) {
-                        color = `hsl(${(Date.now() / 10 + index * 10) % 360}, 100%, 50%)`;
-                    } else {
-                        const hue = 140 - progress * 30;
-                        color = `hsl(${hue}, 80%, ${60 - progress * 20}%)`;
-                    }
-
-                    this.ctx.fillStyle = color;
-
-                    if (isHead) {
-                        // Draw head with eyes
-                        this.ctx.shadowColor = '#00ff88';
-                        this.ctx.shadowBlur = 10;
-                        this.ctx.beginPath();
-                        this.ctx.roundRect(
-                            segment.x * this.gridSize + 1,
-                            segment.y * this.gridSize + 1,
-                            this.gridSize - 2,
-                            this.gridSize - 2,
-                            5
-                        );
-                        this.ctx.fill();
-                        this.ctx.shadowBlur = 0;
-
-                        // Eyes
-                        this.ctx.fillStyle = '#fff';
-                        const eyeOffset = 4;
-                        const eyeSize = 3;
-                        let eye1X, eye1Y, eye2X, eye2Y;
-
-                        if (this.direction.x === 1) {
-                            eye1X = segment.x * this.gridSize + this.gridSize - eyeOffset - eyeSize;
-                            eye1Y = segment.y * this.gridSize + eyeOffset;
-                            eye2X = eye1X;
-                            eye2Y = segment.y * this.gridSize + this.gridSize - eyeOffset - eyeSize;
-                        } else if (this.direction.x === -1) {
-                            eye1X = segment.x * this.gridSize + eyeOffset;
-                            eye1Y = segment.y * this.gridSize + eyeOffset;
-                            eye2X = eye1X;
-                            eye2Y = segment.y * this.gridSize + this.gridSize - eyeOffset - eyeSize;
-                        } else if (this.direction.y === -1) {
-                            eye1X = segment.x * this.gridSize + eyeOffset;
-                            eye1Y = segment.y * this.gridSize + eyeOffset;
-                            eye2X = segment.x * this.gridSize + this.gridSize - eyeOffset - eyeSize;
-                            eye2Y = eye1Y;
-                        } else {
-                            eye1X = segment.x * this.gridSize + eyeOffset;
-                            eye1Y = segment.y * this.gridSize + this.gridSize - eyeOffset - eyeSize;
-                            eye2X = segment.x * this.gridSize + this.gridSize - eyeOffset - eyeSize;
-                            eye2Y = eye1Y;
-                        }
-
-                        this.ctx.beginPath();
-                        this.ctx.arc(eye1X + eyeSize/2, eye1Y + eyeSize/2, eyeSize, 0, Math.PI * 2);
-                        this.ctx.arc(eye2X + eyeSize/2, eye2Y + eyeSize/2, eyeSize, 0, Math.PI * 2);
-                        this.ctx.fill();
-                    } else {
-                        // Body segment
-                        this.ctx.beginPath();
-                        this.ctx.roundRect(
-                            segment.x * this.gridSize + 2,
-                            segment.y * this.gridSize + 2,
-                            this.gridSize - 4,
-                            this.gridSize - 4,
-                            4
-                        );
-                        this.ctx.fill();
-                    }
-                });
-            }
-
-            drawStar(cx, cy, spikes, outerRadius, innerRadius) {
-                let rot = Math.PI / 2 * 3;
-                let x = cx;
-                let y = cy;
-                const step = Math.PI / spikes;
-
-                this.ctx.beginPath();
-                this.ctx.moveTo(cx, cy - outerRadius);
-
-                for (let i = 0; i < spikes; i++) {
-                    x = cx + Math.cos(rot) * outerRadius;
-                    y = cy + Math.sin(rot) * outerRadius;
-                    this.ctx.lineTo(x, y);
-                    rot += step;
-
-                    x = cx + Math.cos(rot) * innerRadius;
-                    y = cy + Math.sin(rot) * innerRadius;
-                    this.ctx.lineTo(x, y);
-                    rot += step;
-                }
-
-                this.ctx.lineTo(cx, cy - outerRadius);
-                this.ctx.closePath();
-                this.ctx.fill();
             }
 
             pause() {
@@ -1174,7 +1451,7 @@
                 this.hideAllMenus();
                 document.getElementById('mainMenu').classList.remove('hidden');
                 this.resetGame();
-                this.draw();
+                this.setupLevel();
             }
 
             hideAllMenus() {
@@ -1218,7 +1495,7 @@
 
         // Initialize game when DOM is loaded
         document.addEventListener('DOMContentLoaded', () => {
-            new SnakeGame();
+            new SnakeGame3D();
         });
     </script>
 </body>
